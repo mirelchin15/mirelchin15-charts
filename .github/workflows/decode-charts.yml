@@ -1,0 +1,27 @@
+name: Decode chart images
+on:
+  push:
+    paths:
+      - '**.b64'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode .b64 files into binary files
+        run: |
+          find . -name '*.b64' -not -path './.git/*' | while read -r f; do
+            base64 -d "$f" > "${f%.b64}"
+            file "${f%.b64}"
+          done
+      - name: Commit decoded files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Decode base64 chart images to binary"
+          git push
